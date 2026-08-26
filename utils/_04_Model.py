@@ -423,24 +423,24 @@ def create_model(df_learn, x_train, lr, dr, units, l1_val, l2_val, alpha_val, du
             model.add(BatchNormalization(input_shape=(np.array(x_train).shape[-1],), name='BatchNorm'))
             model.add(Dense(units*2,
                             kernel_regularizer=l2(l2_val), activity_regularizer=l1(l1_val),
-                            name='Dense1'))
+                            kernel_initializer='he_normal', name='Dense1'))
             model.add(LeakyReLU(alpha=alpha_val))
             model.add(Dropout(dr))
             
             model.add(Dense(units,
                             kernel_regularizer=l2(l2_val), activity_regularizer=l1(l1_val),
-                            name='Dense2'))
+                            kernel_initializer='he_normal', name='Dense2'))
             model.add(LeakyReLU(alpha=alpha_val))  
             model.add(Dropout(dr))
            
             model.add(Dense(num_labels, name='Output'))
             model.add(Activation('softmax'))
-
             model.compile(loss='categorical_crossentropy', metrics=['accuracy', f1_m, f1_w, f1_macro], optimizer=Adam(learning_rate = lr))
             
             return model
 
         model = build_model_graph()
+        print(model.summary())
 
         callback = EarlyStopping(
             monitor="val_loss",
@@ -821,7 +821,7 @@ def do_all(first_pictures, df_learn, df_learn_aug, speaker_test_val, name_aug, i
 # This function orchestrates the entire workflow for training the classification model for dialect classification. It performs data preprocessing, model creation, training and saving the model weights.
 # 
 
-# In[ ]:
+# In[14]:
 
 
 def do_all_train(model_num, first_pictures, df_learn, df_learn_aug, speaker_val, name_aug, lr, dr, units, l1_val, l2_val, alpha_val, batch_size, max_epochs):
@@ -854,7 +854,68 @@ def do_all_train(model_num, first_pictures, df_learn, df_learn_aug, speaker_val,
 # - **df_learn**:  
 #   DataFrame containing audio data used for model training.
 # 
-# - **df_learn_test**:  
+# - **df_test**:  
+#   DataFrame containing audio data used for model testing.
+# 
+# - **lr**:  
+#   Learning rate used in the model.
+# 
+# - **dr**:  
+#   Dropout rate used in the model.
+# 
+# - **units**:  
+#   Number of units/neurons in the dense layers of the model.
+# 
+# - **l1_val**:  
+#   L1 regularization parameter used in the dense layers.
+# 
+# - **l2_val**:  
+#   L2 regularization parameter used in the dense layers.
+#   
+# - **alpha_val**:  
+#   Alpha parameter for LeakyReLU.
+# 
+# ### Returns:
+# 
+# - **predictions**:  
+#   A list containing all predictions.
+#   
+# - **x_speaker**:  
+#   A list containing all speaker.
+#   
+# - **x_dialect**:  
+#   A list containing all true dialects.
+# 
+# ### Description:
+# 
+# This function orchestrates the entire workflow for testing the classification model for dialect classification.
+# 
+
+# In[15]:
+
+
+def do_all_test(model_num, df_learn, df_test, lr, dr, units, l1_val, l2_val, alpha_val):
+    
+    x_test = np.asarray(df_test['trillsson'].tolist())
+    x_speaker = np.asarray(df_test['speaker'].tolist())
+    x_dialect = np.asarray(df_test['dialect'].tolist())
+    model, callback = create_model(df_learn, x_test, lr, dr, units, l1_val, l2_val, alpha_val, False)
+    model.load_weights('model_weights_' + str(model_num) + '.h5')
+    predictions = model.predict(x_test)
+    
+    return predictions, x_speaker, x_dialect
+
+
+# ## main function for extracting Embeddings
+# ### Parameters:
+# 
+# - **model_num**
+#   The Number of the Model for loading the right weights
+# 
+# - **df_learn**:  
+#   DataFrame containing audio data used for model training.
+# 
+# - **df_test**:  
 #   DataFrame containing audio data used for model testing.
 # 
 # - **lr**:  
@@ -872,30 +933,24 @@ def do_all_train(model_num, first_pictures, df_learn, df_learn_aug, speaker_val,
 # - **l2_val**:  
 #   L2 regularization parameter used in the dense layers.
 # 
+# - **alpha_val**:  
+#   Alpha parameter for LeakyReLU.
+# 
 # ### Returns:
 # 
-# - **predictions**:  
-#   A list containing all predictions.
+# - **features**:  
+#   A list containing all Embeddings from the last hidden layer.
+#   
+# - **x_speaker**:  
+#   A list containing all speaker.
+#   
+# - **x_dialect**:  
+#   A list containing all true dialects.
 # 
 # ### Description:
 # 
 # This function orchestrates the entire workflow for testing the classification model for dialect classification.
 # 
-
-# In[ ]:
-
-
-def do_all_test(model_num, df_learn, df_test, lr, dr, units, l1_val, l2_val, alpha_val):
-    
-    x_test = np.asarray(df_test['trillsson'].tolist())
-    x_speaker = np.asarray(df_test['speaker'].tolist())
-    x_dialect = np.asarray(df_test['dialect'].tolist())
-    model, callback = create_model(df_learn, x_test, lr, dr, units, l1_val, l2_val, alpha_val, False)
-    model.load_weights('model_weights_' + str(model_num) + '.h5')
-    predictions = model.predict(x_test)
-    
-    return predictions, x_speaker, x_dialect
-
 
 # In[ ]:
 
@@ -913,10 +968,4 @@ def do_all_embeddings(model_num, df_learn, df_test, lr, dr, units, l1_val, l2_va
     features = feature_model.predict(x_test)
 
     return features, x_speaker, x_dialect
-
-
-# In[ ]:
-
-
-
 
