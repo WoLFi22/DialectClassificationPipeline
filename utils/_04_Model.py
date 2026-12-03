@@ -936,6 +936,9 @@ def do_all_test(model_num, df_learn, df_test, lr, dr, units, l1_val, l2_val, alp
 # - **alpha_val**:  
 #   Alpha parameter for LeakyReLU.
 # 
+# - **layer**:  
+#   Specifies the model layer from which the embeddings are extracted.
+# 
 # ### Returns:
 # 
 # - **features**:  
@@ -955,7 +958,7 @@ def do_all_test(model_num, df_learn, df_test, lr, dr, units, l1_val, l2_val, alp
 # In[ ]:
 
 
-def do_all_embeddings(model_num, df_learn, df_test, lr, dr, units, l1_val, l2_val, alpha_val):
+def do_all_embeddings(model_num, df_learn, df_test, lr, dr, units, l1_val, l2_val, alpha_val, layer):
 
     x_test = np.asarray(df_test['trillsson'].tolist())
     x_speaker = np.asarray(df_test['speaker'].tolist())
@@ -963,7 +966,7 @@ def do_all_embeddings(model_num, df_learn, df_test, lr, dr, units, l1_val, l2_va
     model, callback = create_model(df_learn, x_test, lr, dr, units, l1_val, l2_val, alpha_val, dummy=False)
     model.load_weights(f'model_weights_{model_num}.h5')
 
-    feature_layer = model.get_layer('Dense2').output
+    feature_layer = model.get_layer(layer).output
     feature_model = Model(inputs=model.input, outputs=feature_layer)
     features = feature_model.predict(x_test)
 
