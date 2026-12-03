@@ -3,8 +3,9 @@
 This repository provides a pipeline for dialect classification using deep learning on raw audio files. The pipeline utilizes a Google model to extract embeddings from audio segments of uniform length, which are subsequently classified using a Multilayer Perceptron (MLP).
 
 In addition to the classification pipeline, the repository contains methods for
-deriving and analyzing a continuous dialectality measure from the learned audio
-embeddings.
+analyzing both vertical and horizontal dialect variation using the learned audio
+embeddings. These include the derivation of a continuous dialectality measure
+(DIME) and the estimation and validation of pairwise distances between dialects.
 
 ### Key Features
 
@@ -16,6 +17,10 @@ embeddings.
 - **Continuous dialectality analysis:** The `vertical` workflow implements the
   Dialect Distance Measure from Classification Embeddings (DIME) and subsequent
   speaker-level and segment-length analyses.
+- **Dialect similarity analysis:** The `similarity` workflow estimates
+  embedding-based distances between dialects using speaker-balanced resampling
+  and evaluates them against traditional dialectometric distances and
+  classifier confusions.
 
 ### Getting Started
 - Adjust Parameters: Configure the key parameters in the '_00_Pipeline' file to suit your experiment.
@@ -33,6 +38,7 @@ This pipeline simplifies the exploration of dialectal differences, making resear
   - [Requirements](#requirements)
     - [Main Dependencies](#main-dependencies)
     - [Additional Dependencies for Preprocessing and Augmentation](#additional-dependencies-for-preprocessing-and-augmentation)
+    - [Additional Dependencies for Dialect Similarity Analysis](#additional-dependencies-for-dialect-similarity-analysis)
     - [GPU Support](#gpu-support)
     - [Installation](#installation)
   - [Input Audio Folder Structure](#input-audio-folder-structure)
@@ -45,6 +51,11 @@ This pipeline simplifies the exploration of dialectal differences, making resear
     - [DIME Workflow](#dime-workflow)
     - [Notebooks](#notebooks)
     - [Phonetic Reference: D-values](#phonetic-reference-d-values)
+  - [Neural Dialect Similarity Analysis](#neural-dialect-similarity-analysis)
+    - [Dialect Similarity Workflow](#dialect-similarity-workflow)
+    - [Similarity Notebooks](#similarity-notebooks)
+    - [External Reference Data](#external-reference-data)
+  - [References](#references)
 
 
 ## Requirements
@@ -72,6 +83,11 @@ This pipeline has been tested with the following versions:
 - praat (program)              6.2.14
 - pyloudnorm                   0.1.1
 - soundfile                    0.12.1
+
+### Additional Dependencies for Dialect Similarity Analysis
+- scikit-learn
+- umap-learn
+- colorcet
 
 ### GPU Support
 For GPU support, you will need:
@@ -238,3 +254,45 @@ The file `data/d_values.csv` contains the D-values used in this repository.
 Further information on D-values:
 - https://rede-infothek.dsa.info/?page_id=211
 - https://www.regionalsprache.de/SprachGIS/
+
+## Neural Dialect Similarity Analysis
+
+This repository includes an extension of the pipeline for investigating horizontal dialect variation using speech embeddings obtained from a supervised dialect classification model.
+
+Rather than treating dialects exclusively as discrete categories, this approach quantifies their relationships through distances in the learned embedding space.
+
+### Dialect Similarity Workflow
+
+Dialect distances are estimated using pairwise cosine distances between speaker representations. To account for differences in the number of available speakers across dialect regions, a speaker-balanced resampling procedure is applied.
+
+In each resampling iteration, an equal number of speakers is sampled per dialect. The resulting pairwise distances are aggregated into a dialect distance matrix. Repeated resampling allows the estimation of both the mean distance and its variability.
+
+The workflow includes:
+
+- Estimation of pairwise embedding-based dialect distances.
+- Speaker-balanced resampling to account for unequal speaker counts across dialects.
+- Evaluation of the sensitivity of dialect distances to the number of sampled speakers.
+- Visualization of dialect relationships in the embedding space and through hierarchical clustering.
+- Geographical visualization of similarities between recording locations.
+- Comparison of neural dialect distances with traditional dialectometric distances and classifier confusions.
+
+### Similarity Notebooks
+
+- **`01_Neural_Dialect_Distance_Analysis.ipynb`** estimates embedding-based dialect distances using repeated speaker-balanced sampling. It analyzes the stability of the resulting distance matrices, visualizes relationships between dialects, and investigates similarities at the geographical location level.
+
+- **`02_External_Validation_of_Dialect_Distances.ipynb`** evaluates the correspondence between neural dialect distances, traditional dialectometric distances, and classifier confusions. It examines whether the relationships captured by the learned representations correspond to established linguistic relationships between dialects and to the classification behavior of the model.
+
+### External Reference Data
+
+Traditional dialectometric data are used as an external linguistic reference for evaluating the embedding-based dialect distances. Additionally, geographical metadata are used to investigate dialect similarity at the recording-location level.
+
+The following files in the `data/` directory support the dialect similarity workflow:
+
+- **`lameli_cooccurrence_with_coordinates_and_dialects.csv`**: Contains dialectometric co-occurrence data derived from Lameli (2013), supplemented with geographical coordinates and dialect region assignments. These data serve as an external linguistic reference for constructing dialect-level distance matrices and evaluating their correspondence with neural dialect distances.
+
+- **`REDE_Orte.csv`**: Contains geographical metadata from the *Regionalsprache.de* (REDE III) research platform (Schmidt et al., 2020ff.), including location identifiers, place names, geographical coordinates, coordinate reference system identifiers (EPSG), and audio recording identifiers. These metadata are used to associate speaker embeddings with their respective recording locations, estimate location-level dialect distances, and visualize geographical patterns of dialect similarity.
+
+## References
+
+- Lameli, Alfred (2013). *Strukturen im Sprachraum: Analysen zur arealtypologischen Komplexität der Dialekte in Deutschland.* De Gruyter, Berlin, Boston.
+- Schmidt, Jürgen Erich / Herrgen, Joachim / Kehrein, Roland / Lameli, Alfred / Fischer, Hanna (Hrsg.): *Regionalsprache.de (REDE III). Forschungsplattform zu den modernen Regionalsprachen des Deutschen.* Bearbeitet von Lisa Dücker, Robert Engsterhold, Marina Frank, Heiko Girnth, Simon Kasper, Juliane Limper, Salome Lipfert, Georg Oberdorfer, Tillmann Pistor, Anna Wolańska. Unter Mitarbeit von Dennis Beitel, Lea Fischbach, Milena Gropp, Heiko Kammers, Maria Luisa Krapp, Vanessa Lang, Nathalie Mederake, Jeffrey Pheiff, Bernd Vielsmeier. Studentische Hilfskräfte. Marburg: Forschungszentrum Deutscher Sprachatlas. 2020ff. [https://www.regionalsprache.de/](https://www.regionalsprache.de/)
